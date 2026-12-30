@@ -5,10 +5,6 @@
       <stop offset="50%" stop-color="#E8EEF5"/>
       <stop offset="100%" stop-color="#DCE4F0"/>
     </linearGradient>
-    <linearGradient id="iconGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#10B981"/>
-      <stop offset="100%" stop-color="#38BDF8"/>
-    </linearGradient>
     <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="125%">
       <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#0F172A" flood-opacity="0.14"/>
     </filter>
@@ -30,18 +26,74 @@
 
   <!-- Top Showcase Badges -->
   <g transform="translate(56, 24)">
-    <!-- Mini Fueldex Icon -->
-    <rect x="0" y="0" width="28" height="28" rx="7" fill="#16181F"/>
-    <path d="M 7.5 20.5 A 9 9 0 1 1 20.5 20.5" fill="none" stroke="#3E4452" stroke-width="2.8" stroke-linecap="round"/>
-    <path d="M 7.5 20.5 A 9 9 0 1 1 21.5 12" fill="none" stroke="url(#iconGrad)" stroke-width="2.8" stroke-linecap="round"/>
-    <circle cx="14" cy="15" r="2.2" fill="#FFFFFF"/>
-
-    <text x="38" y="20" class="sans" font-size="16" font-weight="700" fill="#0F172A">Fueldex v1.1.0</text>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="28" height="28">
+  <title>FuelDex · Charlie</title>
+  <defs>
+    <linearGradient id="brand-metal" x1="0" y1="0" x2="0.54" y2="1">
+      <stop offset="0.000" stop-color="#B7C3D4"/>
+      <stop offset="0.250" stop-color="#485061"/>
+      <stop offset="0.500" stop-color="#242935"/>
+      <stop offset="0.750" stop-color="#646978"/>
+      <stop offset="1.000" stop-color="#151926"/>
+    </linearGradient>
+    <linearGradient id="brand-graphite" x1="0.22" y1="0" x2="0.6" y2="1">
+      <stop offset="0.000" stop-color="#404654"/>
+      <stop offset="0.333" stop-color="#242833"/>
+      <stop offset="0.667" stop-color="#141722"/>
+      <stop offset="1.000" stop-color="#0B0D15"/>
+    </linearGradient>
+    <linearGradient id="brand-ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.000" stop-color="#10121B"/>
+      <stop offset="0.333" stop-color="#333847"/>
+      <stop offset="0.667" stop-color="#10131B"/>
+      <stop offset="1.000" stop-color="#484B59"/>
+    </linearGradient>
+    <radialGradient id="brand-pool" cx="0.5" cy="0.58" r="0.5">
+      <stop offset="0.000" stop-color="#FF902B" stop-opacity="0.41"/>
+      <stop offset="0.500" stop-color="#FF902B" stop-opacity="0.18"/>
+      <stop offset="1.000" stop-color="#FC5116" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brand-glass" x1="0.22" y1="0" x2="0.59" y2="1">
+      <stop offset="0.000" stop-color="#FFF5C7"/>
+      <stop offset="0.333" stop-color="#FFCF62"/>
+      <stop offset="0.667" stop-color="#FF902B"/>
+      <stop offset="1.000" stop-color="#FC5116"/>
+    </linearGradient>
+    <linearGradient id="brand-edge" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0.000" stop-color="#FF902B"/>
+      <stop offset="0.500" stop-color="#FC5116"/>
+      <stop offset="1.000" stop-color="#852409"/>
+    </linearGradient>
+    <linearGradient id="brand-shine" x1="0" y1="0" x2="0.18" y2="1">
+      <stop offset="0.000" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="0.500" stop-color="#FFF5C7" stop-opacity="0.42"/>
+      <stop offset="1.000" stop-color="#FF902B" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="brand-ink" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0.000" stop-color="#070F22"/>
+      <stop offset="1.000" stop-color="#14243B"/>
+    </linearGradient>
+  </defs>
+  <path id="brand-shell" fill="url(#brand-metal)" d="M128 5 C235 5 251 5 251 128 S251 251 128 251 5 251 5 128 5 5 128 5Z"/>
+  <path id="brand-plate" fill="url(#brand-graphite)" d="M128 8 C232 8 248 8 248 128 S248 248 128 248 8 248 8 128 8 8 128 8Z"/>
+  <path id="brand-bezel" data-min="48" opacity="0.93" fill="none" stroke="url(#brand-ring)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M128 14 C226 14 242 14 242 128 S242 242 128 242 14 242 14 128 14 14 128 14Z"/>
+  <path id="brand-aura" data-min="32" fill="url(#brand-pool)" d="M128 10 C230 10 246 10 246 128 S246 246 128 246 10 246 10 128 10 10 128 10Z"/>
+  <path id="brand-depth" data-min="32" fill="none" stroke="url(#brand-edge)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" d="M66 181 A76 76 0 0 1 164 68"/>
+  <path id="brand-track" fill="none" stroke="#49404A" stroke-width="29" stroke-linecap="round" stroke-linejoin="round" d="M66 175 A76 76 0 1 1 190 175"/>
+  <path id="brand-energy" fill="none" stroke="url(#brand-glass)" stroke-width="29" stroke-linecap="round" stroke-linejoin="round" d="M66 175 A76 76 0 0 1 164 62"/>
+  <path id="brand-highlight" data-min="48" fill="none" stroke="url(#brand-shine)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M57 181 A87 87 0 0 1 169 52"/>
+  <path id="brand-reserve" data-min="32" fill="none" stroke="#FF902B" stroke-width="29" stroke-linecap="round" stroke-linejoin="round" d="M202 111 A76 76 0 0 1 204 130"/>
+  <path id="brand-needle" fill="url(#brand-glass)" d="M107 121 Q110 116 118 112 L186 77 Q194 73 190 82 L148 148 A25 25 0 1 1 107 121Z"/>
+  <path id="brand-needleRim" data-min="48" opacity="0.91" fill="none" stroke="url(#brand-shine)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M107 121 Q110 116 118 112 L186 77 Q194 73 190 82 L148 148 A25 25 0 1 1 107 121Z"/>
+  <path id="brand-hub" data-min="48" fill="#321A16" d="M136 134 A9 9 0 1 1 118 134 A9 9 0 1 1 136 134Z"/>
+  <path id="brand-signature" data-min="48" opacity="0.85" fill="none" stroke="#FFCF62" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M110 222 L116 212 M125 222 L131 212 M140 222 L146 212"/>
+</svg>
+    <text x="38" y="20" class="sans" font-size="16" font-weight="700" fill="#0F172A">FuelDex v1.2.0</text>
 
     <!-- Feature Pills -->
     <g transform="translate(530, 2)">
       <rect x="0" y="0" width="96" height="24" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
-      <text x="48" y="16" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#334155">100 KB .exe</text>
+      <text x="48" y="16" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#334155">185 KB .exe</text>
 
       <rect x="104" y="0" width="96" height="24" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
       <text x="152" y="16" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#059669">~8 MB RAM</text>
@@ -62,7 +114,7 @@
 
     <!-- Header -->
     <circle cx="24" cy="27" r="4.5" fill="#059669"/>
-    <text x="37" y="32" class="sans" font-size="16" font-weight="700" fill="#18181B">Fueldex</text>
+    <text x="37" y="32" class="sans" font-size="16" font-weight="700" fill="#18181B">FuelDex</text>
     <rect x="108" y="16" width="84" height="22" rx="6" fill="#EAECF1"/>
     <text x="150" y="31" text-anchor="middle" class="sans" font-size="11" fill="#52525B">Plus 供油中</text>
 
@@ -135,7 +187,7 @@
     </g>
 
     <!-- Footer -->
-    <text x="18" y="428" class="sans" font-size="10.5" fill="#8A909C">Fueldex v1.1.0 · 上次测油：19:17:12 · ⚙ 设置</text>
+    <text x="18" y="428" class="sans" font-size="10.5" fill="#8A909C">FuelDex v1.2.0 · 上次测油：19:17:12 · ⚙ 设置</text>
   </g>
 
   <!-- =================================================================== -->
@@ -146,7 +198,7 @@
 
     <!-- Header -->
     <circle cx="24" cy="27" r="4.5" fill="#3B82F6"/>
-    <text x="37" y="32" class="sans" font-size="16" font-weight="700" fill="#F3F4F6">Fueldex</text>
+    <text x="37" y="32" class="sans" font-size="16" font-weight="700" fill="#F3F4F6">FuelDex</text>
     <rect x="108" y="16" width="112" height="22" rx="6" fill="#262931"/>
     <text x="164" y="31" text-anchor="middle" class="sans" font-size="11" fill="#A1A1AA">Relay Alpha Active</text>
 
@@ -218,7 +270,7 @@
     </g>
 
     <!-- Footer -->
-    <text x="18" y="428" class="sans" font-size="10.5" fill="#71717A">Fueldex v1.1.0 · 19:17:12 · ⚙ Settings</text>
+    <text x="18" y="428" class="sans" font-size="10.5" fill="#71717A">FuelDex v1.2.0 · 19:17:12 · ⚙ Settings</text>
   </g>
 
   <!-- Bottom Caption -->

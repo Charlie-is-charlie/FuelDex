@@ -15,13 +15,13 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Fueldex")]
+[assembly: AssemblyTitle("FuelDex")]
 [assembly: AssemblyDescription("Lightweight AI Quota & Relay Switcher Tray Gauge")]
-[assembly: AssemblyProduct("Fueldex")]
+[assembly: AssemblyProduct("FuelDex")]
 [assembly: AssemblyCompany("Charlie")]
 [assembly: AssemblyCopyright("Copyright © 2026 Charlie. MIT License.")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace Fueldex
 {
@@ -42,7 +42,7 @@ namespace Fueldex
             _mutex = new Mutex(true, "Fueldex_SingleInstance_Mutex_v1", out createdNew);
             if (!createdNew)
             {
-                MessageBox.Show("Fueldex is already running in the system tray.\nFueldex 油表已在系统托盘中运行。", "Fueldex", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("FuelDex is already running in the system tray.\nFuelDex 油表已在系统托盘中运行。", "FuelDex", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -217,7 +217,9 @@ namespace Fueldex
         public string Id;
         public bool IsLight;
         public Color WindowBg, CardBg, Border, Divider, PillBg, PillHoverBg;
-        public Color TextPrimary, TextSecondary, TextDim, TrackBg, InputBg, MenuBg, MenuHover, AccentPlus;
+        public Color TextPrimary, TextSecondary, TextDim, TrackBg, InputBg, MenuBg, MenuHover, SettingsAccent;
+        public static readonly Color PlusGold = Color.FromArgb(255, 144, 43);
+        public Color AccentPlus { get { return PlusGold; } }
 
         public static ThemePalette Get(string id)
         {
@@ -233,7 +235,7 @@ namespace Fueldex
                         TextPrimary = Color.FromArgb(243, 244, 246), TextSecondary = Color.FromArgb(161, 161, 170),
                         TextDim = Color.FromArgb(113, 113, 122), TrackBg = Color.FromArgb(46, 49, 58),
                         InputBg = Color.FromArgb(22, 23, 27), MenuBg = Color.FromArgb(26, 28, 34),
-                        MenuHover = Color.FromArgb(45, 49, 60), AccentPlus = Color.FromArgb(16, 185, 129)
+                        MenuHover = Color.FromArgb(45, 49, 60), SettingsAccent = Color.FromArgb(16, 185, 129)
                     };
                 case "navy":
                     return new ThemePalette
@@ -245,7 +247,7 @@ namespace Fueldex
                         TextPrimary = Color.FromArgb(241, 245, 249), TextSecondary = Color.FromArgb(148, 163, 184),
                         TextDim = Color.FromArgb(100, 116, 139), TrackBg = Color.FromArgb(51, 65, 85),
                         InputBg = Color.FromArgb(15, 23, 42), MenuBg = Color.FromArgb(22, 32, 54),
-                        MenuHover = Color.FromArgb(42, 56, 84), AccentPlus = Color.FromArgb(16, 185, 129)
+                        MenuHover = Color.FromArgb(42, 56, 84), SettingsAccent = Color.FromArgb(16, 185, 129)
                     };
                 case "paper":
                     return new ThemePalette
@@ -257,7 +259,7 @@ namespace Fueldex
                         TextPrimary = Color.FromArgb(41, 37, 36), TextSecondary = Color.FromArgb(108, 100, 92),
                         TextDim = Color.FromArgb(150, 142, 132), TrackBg = Color.FromArgb(231, 225, 214),
                         InputBg = Color.FromArgb(255, 255, 255), MenuBg = Color.FromArgb(253, 251, 247),
-                        MenuHover = Color.FromArgb(238, 233, 223), AccentPlus = Color.FromArgb(5, 150, 105)
+                        MenuHover = Color.FromArgb(238, 233, 223), SettingsAccent = Color.FromArgb(5, 150, 105)
                     };
                 default:
                     return new ThemePalette
@@ -269,7 +271,7 @@ namespace Fueldex
                         TextPrimary = Color.FromArgb(24, 24, 27), TextSecondary = Color.FromArgb(82, 82, 91),
                         TextDim = Color.FromArgb(138, 144, 156), TrackBg = Color.FromArgb(229, 231, 235),
                         InputBg = Color.FromArgb(255, 255, 255), MenuBg = Color.FromArgb(255, 255, 255),
-                        MenuHover = Color.FromArgb(238, 240, 245), AccentPlus = Color.FromArgb(5, 150, 105)
+                        MenuHover = Color.FromArgb(238, 240, 245), SettingsAccent = Color.FromArgb(5, 150, 105)
                     };
             }
         }
@@ -294,6 +296,10 @@ namespace Fueldex
         public double PriceInputPerM { get; set; }
         public double PriceCacheHitPerM { get; set; }
         public double PriceOutputPerM { get; set; }
+        public int AutoCompactTokenLimit { get; set; }
+        public string ReasoningEffort { get; set; }
+        public int ContextWindow { get; set; }
+        public string ModelCatalogJson { get; set; }
 
         public ProviderConfig()
         {
@@ -302,6 +308,10 @@ namespace Fueldex
             SupportsWebSockets = false;
             EnableLocalBudget = false; BudgetCurrency = "¥"; InitialBudget = 10.0;
             PriceInputPerM = 0.25; PriceCacheHitPerM = 0.03; PriceOutputPerM = 1.25;
+            AutoCompactTokenLimit = 0;
+            ReasoningEffort = "";
+            ContextWindow = 0;
+            ModelCatalogJson = "";
         }
     }
 
@@ -386,6 +396,7 @@ namespace Fueldex
 
     public static class FuelHelper
     {
+        internal static readonly string[] RelayColors = { "#3B82F6", "#10B981", "#8B5CF6", "#EC4899", "#06B6D4", "#14B8A6" };
         public static readonly string CodexDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
         public static readonly string ConfigPath = Path.Combine(CodexDir, "config.toml");
         public static readonly string BackupPath = Path.Combine(CodexDir, "config.toml.bak");
@@ -442,6 +453,26 @@ namespace Fueldex
             }
             catch { }
         }
+
+        private static double _dpiScale = 0;
+        public static double DpiScale
+        {
+            get
+            {
+                if (_dpiScale <= 0)
+                {
+                    try
+                    {
+                        using (var g = Graphics.FromHwnd(IntPtr.Zero))
+                            _dpiScale = Math.Max(1.0, Math.Min(3.0, g.DpiX / 96.0));
+                    }
+                    catch { _dpiScale = 1.0; }
+                }
+                return _dpiScale;
+            }
+        }
+
+        public static int Dpi(int px) { return (int)Math.Round(px * DpiScale); }
 
         public static Color ParseHexColor(string hex, Color fallback)
         {
@@ -506,7 +537,11 @@ namespace Fueldex
                                     InitialBudget = ToDoubleDef(d, "InitialBudget", 10.0),
                                     PriceInputPerM = ToDoubleDef(d, "PriceInputPerM", 0.25),
                                     PriceCacheHitPerM = ToDoubleDef(d, "PriceCacheHitPerM", 0.03),
-                                    PriceOutputPerM = ToDoubleDef(d, "PriceOutputPerM", 1.25)
+                                    PriceOutputPerM = ToDoubleDef(d, "PriceOutputPerM", 1.25),
+                                    AutoCompactTokenLimit = ToIntDef(d, "AutoCompactTokenLimit", 0),
+                                    ReasoningEffort = ToStrDef(d, "ReasoningEffort", ""),
+                                    ContextWindow = ToIntDef(d, "ContextWindow", 0),
+                                    ModelCatalogJson = ToStrDef(d, "ModelCatalogJson", "")
                                 });
                             }
                         }
@@ -535,7 +570,11 @@ namespace Fueldex
                         { "DefaultModel", p.DefaultModel }, { "QuotaMode", p.QuotaMode }, { "ColorHex", p.ColorHex },
                         { "SupportsWebSockets", p.SupportsWebSockets }, { "EnableLocalBudget", p.EnableLocalBudget },
                         { "BudgetCurrency", p.BudgetCurrency }, { "InitialBudget", p.InitialBudget },
-                        { "PriceInputPerM", p.PriceInputPerM }, { "PriceCacheHitPerM", p.PriceCacheHitPerM }, { "PriceOutputPerM", p.PriceOutputPerM }
+                        { "PriceInputPerM", p.PriceInputPerM }, { "PriceCacheHitPerM", p.PriceCacheHitPerM }, { "PriceOutputPerM", p.PriceOutputPerM },
+                        { "AutoCompactTokenLimit", p.AutoCompactTokenLimit },
+                        { "ReasoningEffort", p.ReasoningEffort ?? "" },
+                        { "ContextWindow", p.ContextWindow },
+                        { "ModelCatalogJson", p.ModelCatalogJson ?? "" }
                     });
                 }
                 var root = new Dictionary<string, object>
@@ -568,7 +607,7 @@ namespace Fueldex
         {
             var list = new List<ProviderConfig>();
             if (!File.Exists(ConfigPath)) return list;
-            string[] palette = { "#3B82F6", "#8B5CF6", "#F59E0B", "#EC4899", "#06B6D4", "#14B8A6" };
+            string[] palette = RelayColors;
             int colorIdx = 0;
             ProviderConfig cur = null;
 
@@ -650,7 +689,13 @@ namespace Fueldex
                     else skipSection = false;
                 }
                 if (skipSection) continue;
-                if (inHeader && (Regex.IsMatch(trimmed, "^model_provider\\s*=") || Regex.IsMatch(trimmed, "^model\\s*="))) continue;
+                if (inHeader && (Regex.IsMatch(trimmed, "^model_provider\\s*=")
+                    || Regex.IsMatch(trimmed, "^model\\s*=")
+                    || Regex.IsMatch(trimmed, "^model_auto_compact_token_limit\\s*=")
+                    || Regex.IsMatch(trimmed, "^model_reasoning_effort\\s*=")
+                    || Regex.IsMatch(trimmed, "^model_supports_reasoning_summaries\\s*=")
+                    || Regex.IsMatch(trimmed, "^model_context_window\\s*=")
+                    || Regex.IsMatch(trimmed, "^model_catalog_json\\s*="))) continue;
                 filtered.Add(raw);
             }
 
@@ -668,6 +713,14 @@ namespace Fueldex
                 {
                     finalLines.Add("model_provider = \"" + active.Id + "\"");
                     finalLines.Add("model = \"" + (string.IsNullOrEmpty(active.DefaultModel) ? "gpt-6.2-sol" : active.DefaultModel) + "\"");
+                    if (!string.IsNullOrWhiteSpace(active.ReasoningEffort))
+                        finalLines.Add("model_reasoning_effort = \"" + EscapeToml(active.ReasoningEffort.Trim()) + "\"");
+                    if (active.ContextWindow > 0)
+                        finalLines.Add("model_context_window = " + active.ContextWindow);
+                    if (!string.IsNullOrWhiteSpace(active.ModelCatalogJson))
+                        finalLines.Add("model_catalog_json = \"" + EscapeToml(active.ModelCatalogJson.Trim()) + "\"");
+                    if (active.AutoCompactTokenLimit > 0)
+                        finalLines.Add("model_auto_compact_token_limit = " + active.AutoCompactTokenLimit);
                 }
                 else finalLines.Add("model = \"gpt-6.2-sol\"");
             }
@@ -806,18 +859,96 @@ namespace Fueldex
                     if (u.ContainsKey("live") && u["live"] is Dictionary<string, object>)
                         res.LiveTps = ToDouble((Dictionary<string, object>)u["live"], "tokens_per_second");
 
-                    if (p.EnableLocalBudget && p.InitialBudget > 0)
+                    bool parsedAssets = false;
+                    if (u.ContainsKey("assets") && u["assets"] is Dictionary<string, object>)
                     {
-                        double spent = (missTok / 1000000.0) * p.PriceInputPerM
-                                     + (hitTok / 1000000.0) * p.PriceCacheHitPerM
-                                     + (outTok / 1000000.0) * p.PriceOutputPerM;
-                        double rem = Math.Max(0, p.InitialBudget - spent);
-                        res.HasFuelGauge = true; res.IsEstimatedBudget = true;
-                        res.Currency = string.IsNullOrEmpty(p.BudgetCurrency) ? "¥" : p.BudgetCurrency;
-                        res.TotalAmount = p.InitialBudget; res.SpentAmount = spent; res.RemainingAmount = rem;
-                        res.RemainingPercent = Math.Max(0, Math.Min(100, (rem / p.InitialBudget) * 100.0));
+                        var assets = (Dictionary<string, object>)u["assets"];
+                        double scale = ToDouble(assets, "scale");
+                        if (scale <= 0) scale = 1000000.0;
+
+                        Dictionary<string, object> chosenPool = null;
+                        if (assets.ContainsKey("dedicated_points") && assets["dedicated_points"] is List<object>)
+                        {
+                            var dpList = (List<object>)assets["dedicated_points"];
+                            string wantModel = (p.DefaultModel ?? "").Trim();
+                            foreach (var item in dpList)
+                            {
+                                var pool = item as Dictionary<string, object>;
+                                if (pool == null || !ToBoolDef(pool, "enabled", true)) continue;
+                                if (!string.IsNullOrEmpty(wantModel) && pool.ContainsKey("models") && pool["models"] is List<object>)
+                                {
+                                    foreach (var mv in (List<object>)pool["models"])
+                                    {
+                                        if (mv != null && string.Equals(mv.ToString(), wantModel, StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            chosenPool = pool;
+                                            break;
+                                        }
+                                    }
+                                    if (chosenPool != null) break;
+                                }
+                            }
+                            if (chosenPool == null)
+                            {
+                                foreach (var item in dpList)
+                                {
+                                    var pool = item as Dictionary<string, object>;
+                                    if (pool != null && ToBoolDef(pool, "enabled", true)) { chosenPool = pool; break; }
+                                }
+                            }
+                        }
+
+                        double avail = -1;
+                        string curr = "$";
+                        if (chosenPool != null)
+                        {
+                            avail = ToDouble(chosenPool, "available_units") / scale;
+                            curr = ToStrDef(chosenPool, "name", "$");
+                        }
+                        else if (assets.ContainsKey("general_points") && assets["general_points"] is Dictionary<string, object>)
+                        {
+                            var gp = (Dictionary<string, object>)assets["general_points"];
+                            avail = ToDouble(gp, "available_units") / scale;
+                            curr = string.IsNullOrEmpty(p.BudgetCurrency) ? "$" : p.BudgetCurrency;
+                        }
+
+                        if (avail >= 0)
+                        {
+                            parsedAssets = true;
+                            res.HasFuelGauge = true;
+                            res.IsEstimatedBudget = false;
+                            res.Currency = curr;
+                            res.RemainingAmount = avail;
+                            if (p.InitialBudget > 0 && p.InitialBudget >= avail)
+                            {
+                                res.TotalAmount = p.InitialBudget;
+                                res.SpentAmount = Math.Max(0, p.InitialBudget - avail);
+                                res.RemainingPercent = Math.Max(0, Math.Min(100, (avail / p.InitialBudget) * 100.0));
+                            }
+                            else
+                            {
+                                res.TotalAmount = 0;
+                                res.SpentAmount = 0;
+                                res.RemainingPercent = 100;
+                            }
+                        }
                     }
-                    else res.StatusNote = isEn ? "No local budget" : "未设本地预算";
+
+                    if (!parsedAssets)
+                    {
+                        if (p.EnableLocalBudget && p.InitialBudget > 0)
+                        {
+                            double spent = (missTok / 1000000.0) * p.PriceInputPerM
+                                         + (hitTok / 1000000.0) * p.PriceCacheHitPerM
+                                         + (outTok / 1000000.0) * p.PriceOutputPerM;
+                            double rem = Math.Max(0, p.InitialBudget - spent);
+                            res.HasFuelGauge = true; res.IsEstimatedBudget = true;
+                            res.Currency = string.IsNullOrEmpty(p.BudgetCurrency) ? "¥" : p.BudgetCurrency;
+                            res.TotalAmount = p.InitialBudget; res.SpentAmount = spent; res.RemainingAmount = rem;
+                            res.RemainingPercent = Math.Max(0, Math.Min(100, (rem / p.InitialBudget) * 100.0));
+                        }
+                        else res.StatusNote = isEn ? "No local budget" : "未设本地预算";
+                    }
                     return res;
                 }
             }
@@ -878,7 +1009,7 @@ namespace Fueldex
                 proc = Process.Start(psi);
                 if (proc == null) { data.Error = isEn ? "codex CLI unavailable" : "无法启动 codex CLI"; return data; }
 
-                proc.StandardInput.WriteLine("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Fueldex\",\"version\":\"1.1.0\"}}}");
+                proc.StandardInput.WriteLine("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"FuelDex\",\"version\":\"1.2.0\"}}}");
                 proc.StandardInput.Flush(); Thread.Sleep(450);
                 proc.StandardInput.WriteLine("{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}");
                 proc.StandardInput.WriteLine("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"account/rateLimits/read\",\"params\":{}}");
@@ -1214,7 +1345,7 @@ namespace Fueldex
             _trayIcon = new NotifyIcon
             {
                 Icon = CreateFuelRingIcon(ActiveProviderId, 100),
-                Text = "Fueldex",
+                Text = "FuelDex",
                 Visible = true
             };
 
@@ -1240,7 +1371,7 @@ namespace Fueldex
             if (!ok && notifyOnFailure)
             {
                 _trayIcon.ShowBalloonTip(3500,
-                    Settings.T("Fueldex 快捷键冲突", "Fueldex Hotkey Conflict"),
+                    Settings.T("FuelDex 快捷键冲突", "FuelDex Hotkey Conflict"),
                     Settings.T("快捷键 " + Settings.ToggleHotkey + " 已被其他程序占用，请在设置中更换。", "Hotkey " + Settings.ToggleHotkey + " is in use by another app. Please choose another in Settings."),
                     ToolTipIcon.Warning);
             }
@@ -1289,7 +1420,7 @@ namespace Fueldex
             var s = Settings;
             var menu = new ContextMenuStrip { Renderer = new ThemeMenuRenderer(Theme), ShowImageMargin = true };
 
-            var miOpen = new ToolStripMenuItem(s.T("打开 Fueldex 油表", "Open Fueldex"));
+            var miOpen = new ToolStripMenuItem(s.T("打开 FuelDex 油表", "Open FuelDex"));
             miOpen.Font = s.MakeFont(1.0f, FontStyle.Bold);
             miOpen.Click += (sender, e) => ShowDashboard();
 
@@ -1335,7 +1466,7 @@ namespace Fueldex
 
             menu.Items.Add(new ToolStripSeparator());
 
-            var miExit = new ToolStripMenuItem(s.T("退出 Fueldex", "Quit Fueldex"));
+            var miExit = new ToolStripMenuItem(s.T("退出 FuelDex", "Quit FuelDex"));
             miExit.Click += (sender, e) => { if (_hotkeyWin != null) _hotkeyWin.Dispose(); _trayIcon.Visible = false; _trayIcon.Dispose(); Application.Exit(); };
             menu.Items.Add(miExit);
 
@@ -1466,7 +1597,7 @@ namespace Fueldex
                     {
                         _alertedProviders.Add(p.Id);
                         _trayIcon.ShowBalloonTip(5000,
-                            Settings.T("Fueldex 低油量预警", "Fueldex Low Fuel Alert"),
+                            Settings.T("FuelDex 低油量预警", "FuelDex Low Fuel Alert"),
                             string.Format(Settings.T("{0} 剩余 {1}{2:F2}（{3:F0}%），请注意加注。", "{0} has {1}{2:F2} ({3:F0}%) remaining."), p.Name, r.Currency, r.RemainingAmount, r.RemainingPercent),
                             ToolTipIcon.Warning);
                     }
@@ -1536,11 +1667,11 @@ namespace Fueldex
 
                     if (err == null)
                         _trayIcon.ShowBalloonTip(3000,
-                            Settings.T("Fueldex 已切换供油", "Fueldex Switched"),
+                            Settings.T("FuelDex 已切换供油", "FuelDex Switched"),
                             Settings.T(label + " 供油中，Codex 桌面端已重启。", label + " is now active. Codex restarted."),
                             ToolTipIcon.Info);
                     else
-                        MessageBox.Show(Settings.T("切换失败：", "Switch failed: ") + err, "Fueldex", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(Settings.T("切换失败：", "Switch failed: ") + err, "FuelDex", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     FuelHelper.TrimMemory();
                 }));
             });
@@ -1568,49 +1699,137 @@ namespace Fueldex
             catch { }
 
             string label = ActiveProviderId == "plus" ? "Plus" : (FindProvider(ActiveProviderId) != null ? FindProvider(ActiveProviderId).Name : ActiveProviderId);
-            string tip = string.Format(Settings.T("Fueldex · {0} 供油中 ({1:F0}%)", "Fueldex · {0} ({1:F0}%)"), label, pct);
+            string tip = string.Format(Settings.T("FuelDex · {0} 供油中 ({1:F0}%)", "FuelDex · {0} ({1:F0}%)"), label, pct);
             if (tip.Length > 63) tip = tip.Substring(0, 63);
             _trayIcon.Text = tip;
         }
 
         private Icon CreateFuelRingIcon(string activeId, double pct)
         {
-            Color accent = Color.FromArgb(16, 185, 129);
+            Color accent = ThemePalette.PlusGold;
             if (activeId != "plus")
             {
                 var p = FindProvider(activeId);
                 accent = p != null ? FuelHelper.ParseHexColor(p.ColorHex, Color.FromArgb(59, 130, 246)) : Color.FromArgb(59, 130, 246);
             }
 
-            using (var bmp = new Bitmap(32, 32))
-            using (var g = Graphics.FromImage(bmp))
+            int size = SystemInformation.SmallIconSize.Width;
+            using (var bmp = DrawTrayGauge(accent, pct, size, activeId == "plus"))
             {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                g.Clear(Color.Transparent);
+                IntPtr handle = bmp.GetHicon();
+                try { return (Icon)Icon.FromHandle(handle).Clone(); }
+                finally { DestroyIcon(handle); }
+            }
+        }
 
-                using (var basePath = GfxUtil.RoundedRect(new RectangleF(1, 1, 30, 30), 8))
-                using (var bg = new SolidBrush(Color.FromArgb(245, 22, 24, 30)))
-                using (var bp = new Pen(Color.FromArgb(90, 255, 255, 255), 1f))
+        // Same 256-unit squircle as the family SVG. Render at 4x before sampling.
+        private static GraphicsPath TrayPlate(float m)
+        {
+            float z = 256 - m, k = z - 16, t = m + 16;
+            var path = new GraphicsPath();
+            path.AddBezier(128, m, k, m, z, m, z, 128);
+            path.AddBezier(z, 128, z, k, z, z, 128, z);
+            path.AddBezier(128, z, t, z, m, z, m, 128);
+            path.AddBezier(m, 128, m, t, m, m, 128, m);
+            path.CloseFigure();
+            return path;
+        }
+
+        private static Color TrayTint(Color c, float white)
+        {
+            return Color.FromArgb(c.R + (int)((255 - c.R) * white),
+                                  c.G + (int)((255 - c.G) * white),
+                                  c.B + (int)((255 - c.B) * white));
+        }
+
+        internal static Bitmap DrawTrayGauge(Color accent, double pct, int size, bool official)
+        {
+            double level = double.IsNaN(pct) ? 0 : Math.Max(0, Math.Min(100, pct));
+            const float start = 140;
+            float sweep = (float)(260 * level / 100);
+            bool small = size <= 20;
+            float width = small ? 36 : (size <= 24 ? 32 : 29);
+            float hub = small ? 28 : 24;
+            Color bright = official ? Color.FromArgb(255, 207, 98) : TrayTint(accent, .55f);
+            Color tip = official ? Color.FromArgb(255, 245, 199) : TrayTint(accent, .76f);
+            Color body = official ? accent : TrayTint(accent, accent.GetBrightness() < .28f ? .33f : .09f);
+            using (var canvas = new Bitmap(size * 4, size * 4))
+            {
+                using (var g = Graphics.FromImage(canvas))
                 {
-                    g.FillPath(bg, basePath);
-                    g.DrawPath(bp, basePath);
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    g.ScaleTransform(canvas.Width / 256f, canvas.Height / 256f);
+                    var box = new RectangleF(0, 0, 256, 256);
+                    using (var shell = TrayPlate(4))
+                    using (var face = TrayPlate(small ? 12 : 10))
+                    using (var metal = new LinearGradientBrush(box, Color.FromArgb(164, 176, 197), Color.FromArgb(44, 49, 65), 68f))
+                    using (var graphite = new LinearGradientBrush(box, Color.FromArgb(54, 60, 74), Color.FromArgb(9, 11, 19), 70f))
+                    using (var light = new PathGradientBrush(face))
+                    using (var rim = new Pen(Color.FromArgb(140, 5, 8, 16), small ? 5 : 4))
+                    {
+                        g.FillPath(metal, shell);
+                        g.FillPath(graphite, face);
+                        light.CenterPoint = new PointF(128, 139);
+                        light.CenterColor = Color.FromArgb(75, accent);
+                        light.SurroundColors = new[] { Color.FromArgb(0, accent) };
+                        g.FillPath(light, face);
+                        g.DrawPath(rim, face);
+                    }
+
+                    var dial = new RectangleF(50, 52, 156, 156);
+                    using (var glass = new LinearGradientBrush(new PointF(110, 29), new PointF(148, 194), bright, body))
+                    using (var track = new Pen(Color.FromArgb(76, 82, 97), width))
+                    using (var fuel = new Pen(glass, width))
+                    {
+                        track.StartCap = track.EndCap = fuel.StartCap = fuel.EndCap = LineCap.Round;
+                        if (official)
+                        {
+                            glass.InterpolationColors = new ColorBlend {
+                                Colors = new[] { tip, bright, body, Color.FromArgb(252, 81, 22) },
+                                Positions = new[] { 0f, .333f, .667f, 1f }
+                            };
+                            fuel.Brush = glass;
+                        }
+                        g.DrawArc(track, dial, start, 260);
+                        if (sweep > 0) g.DrawArc(fuel, dial, start, sweep);
+                    }
+
+                    // Both arc and tapered needle share the same pivot and end angle.
+                    var state = g.Save();
+                    g.TranslateTransform(128, 130);
+                    g.RotateTransform(start + sweep);
+                    using (var needle = new GraphicsPath())
+                    using (var ink = new Pen(Color.FromArgb(20, 24, 33), small ? 13 : 10) { LineJoin = LineJoin.Round })
+                    using (var enamel = new LinearGradientBrush(new PointF(-30, 0), new PointF(82, 0), body, tip))
+                    {
+                        needle.AddArc(-hub, -hub, hub * 2, hub * 2, 70, 220);
+                        needle.AddLine(hub * .342f, -hub * .94f, 78, 0);
+                        needle.CloseFigure();
+                        g.DrawPath(ink, needle);
+                        g.FillPath(enamel, needle);
+                        if (size >= 32)
+                            g.FillEllipse(Brushes.Black, -8, -8, 16, 16);
+                    }
+                    g.Restore(state);
+
+                    // Preserve the tray's 15% warning without obscuring the provider hue.
+                    if (level <= 15)
+                    {
+                        using (var warning = new Pen(Color.FromArgb(255, 105, 105), small ? 17 : 13) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            g.DrawLine(warning, 110, 210, 146, 210);
+                    }
                 }
 
-                using (var tp = new Pen(Color.FromArgb(62, 68, 82), 3.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    g.DrawArc(tp, 6, 6, 20, 20, 140, 260);
-
-                float sweep = (float)(260.0 * Math.Max(0.05, Math.Min(1.0, pct / 100.0)));
-                Color arcColor = pct <= 15 ? Color.FromArgb(248, 113, 113) : accent;
-                using (var fp = new Pen(arcColor, 3.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    g.DrawArc(fp, 6, 6, 20, 20, 140, sweep);
-
-                using (var db = new SolidBrush(Color.White))
-                    g.FillEllipse(db, 13.5f, 13.5f, 5f, 5f);
-
-                IntPtr hIcon = bmp.GetHicon();
-                Icon result = (Icon)Icon.FromHandle(hIcon).Clone();
-                DestroyIcon(hIcon);
+                var result = new Bitmap(size, size);
+                using (var target = Graphics.FromImage(result))
+                using (var edges = new System.Drawing.Imaging.ImageAttributes())
+                {
+                    target.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    target.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    edges.SetWrapMode(WrapMode.TileFlipXY);
+                    target.DrawImage(canvas, new Rectangle(0, 0, size, size), 0, 0, canvas.Width, canvas.Height, GraphicsUnit.Pixel, edges);
+                }
                 return result;
             }
         }
@@ -1700,7 +1919,7 @@ namespace Fueldex
             };
         }
 
-        private int S(int px) { return (int)Math.Round(px * _ctx.Settings.EffectiveScale()); }
+        private int S(int px) { return (int)Math.Round(px * _ctx.Settings.EffectiveScale() * FuelHelper.DpiScale); }
 
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -1741,7 +1960,7 @@ namespace Fueldex
 
             _lblTitle = new Label
             {
-                Text = "Fueldex",
+                Text = "FuelDex",
                 Font = s.MakeFont(1.2f, FontStyle.Bold),
                 ForeColor = t.TextPrimary,
                 BackColor = t.WindowBg,
@@ -1759,7 +1978,7 @@ namespace Fueldex
                 Font = s.MakeFont(0.84f, FontStyle.Regular),
                 ForeColor = t.TextSecondary,
                 BackColor = t.PillBg,
-                Location = new Point(S(100), S(14)),
+                Location = new Point(_lblTitle.Right + S(6), S(14)),
                 AutoSize = true,
                 Padding = new Padding(S(6), S(2), S(6), S(2)),
                 Cursor = Cursors.SizeAll
@@ -1838,7 +2057,8 @@ namespace Fueldex
         {
             var s = _ctx.Settings;
             var t = _ctx.Theme;
-            int cardW = _scrollHost.Width - S(8) - (needScroll ? 18 : 0);
+            int sbW = needScroll ? (SystemInformation.VerticalScrollBarWidth + S(2)) : 0;
+            int cardW = _scrollHost.Width - S(8) - sbW;
             int y = S(2);
 
             // Card 0: ChatGPT Plus
@@ -1903,13 +2123,15 @@ namespace Fueldex
                 };
                 card.Controls.Add(lblName);
 
+                int fuelLeft = Math.Max(S(94), lblName.Right + S(6));
+                int fuelW = Math.Max(S(60), cardW - swW - S(16) - fuelLeft);
                 var lblFuel = new Label
                 {
                     Text = s.T("读取中...", "Loading..."),
                     Font = s.MakeFont(0.92f, FontStyle.Bold),
                     ForeColor = accent, BackColor = t.CardBg,
-                    Location = new Point(S(94), S(11)),
-                    Size = new Size(cardW - swW - S(110), S(18)),
+                    Location = new Point(fuelLeft, S(11)),
+                    Size = new Size(fuelW, S(18)),
                     TextAlign = ContentAlignment.MiddleRight
                 };
                 card.Controls.Add(lblFuel);
@@ -1921,12 +2143,14 @@ namespace Fueldex
                 var bar = new PillBar { Location = new Point(S(12), S(38)), Width = cardW - S(24), Height = Math.Max(5, S(6)), FillColor = accent, TrackColor = t.TrackBg };
                 card.Controls.Add(bar);
 
-                int halfW = (cardW - S(24)) / 2;
+                int innerW = cardW - S(24);
+                int leftW = (int)Math.Round(innerW * 0.62);
+                int rightW = Math.Max(S(40), innerW - leftW);
                 var mLeft = new Label
                 {
                     Text = "", Font = s.MakeFont(0.84f, FontStyle.Regular),
                     ForeColor = t.TextSecondary, BackColor = t.CardBg,
-                    Location = new Point(S(12), S(54)), Size = new Size(halfW + S(24), S(18))
+                    Location = new Point(S(12), S(54)), Size = new Size(leftW, S(18))
                 };
                 card.Controls.Add(mLeft);
 
@@ -1934,7 +2158,7 @@ namespace Fueldex
                 {
                     Text = "", Font = s.MakeFont(0.84f, FontStyle.Regular),
                     ForeColor = t.TextSecondary, BackColor = t.CardBg,
-                    Location = new Point(S(12) + halfW + S(24), S(54)), Size = new Size(halfW - S(24), S(18)),
+                    Location = new Point(S(12) + leftW, S(54)), Size = new Size(rightW, S(18)),
                     TextAlign = ContentAlignment.MiddleRight
                 };
                 card.Controls.Add(mRight);
@@ -2113,7 +2337,9 @@ namespace Fueldex
                     if (r.HasFuelGauge)
                     {
                         string prefix = r.IsEstimatedBudget ? s.T("估计剩余 ", "Est. ") : "";
-                        c.FuelVal.Text = string.Format("{0}{1}{2:F2} / {1}{3:F0}", prefix, r.Currency, r.RemainingAmount, r.TotalAmount);
+                        c.FuelVal.Text = r.TotalAmount > 0
+                            ? string.Format("{0}{1}{2:F2} / {1}{3:F0}", prefix, r.Currency, r.RemainingAmount, r.TotalAmount)
+                            : string.Format("{0}{1}{2:F2}", prefix, r.Currency, r.RemainingAmount);
                         c.Bar.Percent = r.RemainingPercent;
                         c.Bar.FillColor = r.RemainingPercent <= s.LowFuelPercentAlert ? Color.FromArgb(239, 68, 68) : c.Accent;
                         c.Bar.Invalidate();
@@ -2136,7 +2362,7 @@ namespace Fueldex
 
                     if (m.ShowRequests && r.RequestCount > 0)
                         rightParts.Add(r.RequestCount + s.T(" 次", " reqs"));
-                    if (m.ShowSpent && r.HasFuelGauge)
+                    if (m.ShowSpent && r.HasFuelGauge && (r.TotalAmount > 0 || r.SpentAmount > 0))
                         rightParts.Add(string.Format("{0}{1}{2:F2}", r.IsEstimatedBudget ? s.T("估计消耗 ", "~") : s.T("已用 ", "-"), r.Currency, r.SpentAmount));
                     if (m.ShowLiveSpeed && r.LiveTps >= 0)
                         rightParts.Add(string.Format("{0:F1}t/s", r.LiveTps));
@@ -2147,7 +2373,7 @@ namespace Fueldex
             }
 
             if (updated > DateTime.MinValue)
-                _lblFooter.Text = string.Format(s.T("Fueldex v1.1.0 · 上次测油：{0:HH:mm:ss} · ⚙ 设置", "Fueldex v1.1.0 · {0:HH:mm:ss} · ⚙ Settings"), updated);
+                _lblFooter.Text = string.Format(s.T("FuelDex v1.2.0 · 上次测油：{0:HH:mm:ss} · ⚙ 设置", "FuelDex v1.2.0 · {0:HH:mm:ss} · ⚙ Settings"), updated);
         }
 
         private void StyleSwitch(PillButton b, bool active, Color accent)
@@ -2159,7 +2385,7 @@ namespace Fueldex
                 b.Text = s.T("✓ 供油中", "✓ Active");
                 b.PillBg = Color.FromArgb(t.IsLight ? 28 : 42, accent.R, accent.G, accent.B);
                 b.PillHoverBg = Color.FromArgb(t.IsLight ? 44 : 60, accent.R, accent.G, accent.B);
-                b.PillFg = accent;
+                b.PillFg = t.IsLight && accent == ThemePalette.PlusGold ? Color.FromArgb(148, 67, 5) : accent;
                 b.PillBorder = Color.FromArgb(110, accent.R, accent.G, accent.B);
             }
             else
@@ -2181,11 +2407,13 @@ namespace Fueldex
     {
         private CheckBox _chkDontAsk;
         public bool DontAskAgain { get { return _chkDontAsk != null && _chkDontAsk.Checked; } }
+        private static int D(int px) { return FuelHelper.Dpi(px); }
 
         public SwitchConfirmDialog(AppSettings s, ThemePalette t, string fromLabel, string targetLabel, Color targetAccent, bool sameChannel, bool codexRunning)
         {
-            Text = s.T("Fueldex · 确认切换", "Fueldex · Confirm Switch");
-            ClientSize = new Size(436, 268);
+            AutoScaleMode = AutoScaleMode.None;
+            Text = s.T("FuelDex · 确认切换", "FuelDex · Confirm Switch");
+            ClientSize = new Size(D(436), D(268));
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -2211,8 +2439,8 @@ namespace Fueldex
                 Text = sameChannel
                     ? s.T("确认重新应用当前通道配置？", "Reapply active channel configuration?")
                     : s.T("确认切换 Codex 通道？", "Switch Codex channel?"),
-                Location = new Point(18, 16),
-                Size = new Size(400, 24),
+                Location = new Point(D(18), D(16)),
+                Size = new Size(D(400), D(24)),
                 ForeColor = t.TextPrimary,
                 BackColor = t.WindowBg,
                 Font = new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold)
@@ -2223,9 +2451,9 @@ namespace Fueldex
                 Text = sameChannel
                     ? (targetLabel + s.T("（当前生效通道）", " (Active Channel)"))
                     : (fromLabel + "  →  " + targetLabel),
-                Location = new Point(18, 42),
-                Size = new Size(400, 22),
-                ForeColor = targetAccent,
+                Location = new Point(D(18), D(42)),
+                Size = new Size(D(400), D(22)),
+                ForeColor = t.IsLight && targetAccent == ThemePalette.PlusGold ? Color.FromArgb(148, 67, 5) : targetAccent,
                 BackColor = t.WindowBg,
                 Font = new Font("Microsoft YaHei UI", 9.0f, FontStyle.Bold)
             });
@@ -2242,8 +2470,9 @@ namespace Fueldex
 
             var card = new RoundedCard
             {
-                Location = new Point(18, 72),
-                Size = new Size(400, 132),
+                Location = new Point(D(18), D(72)),
+                Size = new Size(D(400), D(132)),
+                CornerRadius = D(10),
                 FillColor = cardFill,
                 BorderColor = cardBorder,
                 BackColor = t.WindowBg
@@ -2255,8 +2484,8 @@ namespace Fueldex
                 Text = codexRunning
                     ? s.T("⚠ 检测到 Codex 桌面端正在运行", "⚠ Codex Desktop is currently running")
                     : s.T("当前未检测到运行中的 Codex 进程", "Codex Desktop is not running"),
-                Location = new Point(14, 12),
-                Size = new Size(372, 22),
+                Location = new Point(D(14), D(12)),
+                Size = new Size(D(372), D(22)),
                 ForeColor = headColor,
                 BackColor = cardFill,
                 Font = new Font("Microsoft YaHei UI", 9.0f, FontStyle.Bold)
@@ -2269,8 +2498,8 @@ namespace Fueldex
                           "1. Switching will close and restart Codex Desktop. Please verify no tasks are in progress.\r\n2. Start a new thread to use the new channel (existing threads keep their original provider; use @ to reference context).")
                     : s.T("1. 确认后将更新 config.toml 并启动 Codex 桌面端，不修改 Plus 登录态。\r\n2. 启动后请新建对话以使用新通道（旧对话仍沿用创建时的原通道，可用 @ 引用上下文）。",
                           "1. Confirming will update config.toml and launch Codex Desktop without touching your Plus login.\r\n2. Start a new thread to use the new channel (existing threads keep their original provider; use @ to reference context)."),
-                Location = new Point(14, 38),
-                Size = new Size(372, 84),
+                Location = new Point(D(14), D(38)),
+                Size = new Size(D(372), D(84)),
                 ForeColor = codexRunning ? t.TextPrimary : t.TextSecondary,
                 BackColor = cardFill,
                 Font = new Font("Microsoft YaHei UI", 8.5f)
@@ -2279,7 +2508,7 @@ namespace Fueldex
             _chkDontAsk = new CheckBox
             {
                 Text = s.T("下次切换不再提示", "Don't ask again"),
-                Location = new Point(18, 224),
+                Location = new Point(D(18), D(224)),
                 AutoSize = true,
                 ForeColor = t.TextDim,
                 BackColor = t.WindowBg,
@@ -2290,9 +2519,9 @@ namespace Fueldex
             var btnCancel = new PillButton
             {
                 Text = s.T("取消", "Cancel"),
-                Location = new Point(236, 218),
-                Size = new Size(84, 30),
-                CornerRadius = 7,
+                Location = new Point(D(236), D(218)),
+                Size = new Size(D(84), D(30)),
+                CornerRadius = D(7),
                 PillBg = t.PillBg,
                 PillHoverBg = t.PillHoverBg,
                 PillFg = t.TextPrimary,
@@ -2304,12 +2533,12 @@ namespace Fueldex
             var btnConfirm = new PillButton
             {
                 Text = s.T("确认切换", "Switch Now"),
-                Location = new Point(328, 218),
-                Size = new Size(90, 30),
-                CornerRadius = 7,
+                Location = new Point(D(328), D(218)),
+                Size = new Size(D(90), D(30)),
+                CornerRadius = D(7),
                 PillBg = targetAccent,
                 PillHoverBg = Color.FromArgb(Math.Max(0, targetAccent.R - 18), Math.Max(0, targetAccent.G - 18), Math.Max(0, targetAccent.B - 18)),
-                PillFg = Color.White,
+                PillFg = targetAccent == ThemePalette.PlusGold ? Color.FromArgb(39, 24, 10) : Color.White,
                 Font = new Font("Microsoft YaHei UI", 8.6f, FontStyle.Bold)
             };
             btnConfirm.Click += (sender, e) => { DialogResult = DialogResult.OK; Close(); };
@@ -2340,9 +2569,9 @@ namespace Fueldex
 
         // Tab 2: Providers
         private ListBox _listBox;
-        private TextBox _tbId, _tbName, _tbUrl, _tbKey, _tbModel;
+        private TextBox _tbId, _tbName, _tbUrl, _tbKey, _tbModel, _tbCtxWin;
         private TextBox _tbInitBudget, _tbCurr, _tbPIn, _tbPHit, _tbPOut;
-        private ComboBox _cbMode, _cbColor;
+        private ComboBox _cbMode, _cbColor, _cbReasoning;
         private CheckBox _chkWs, _chkLocalBudget;
         private Control[] _budgetControls;
         private Label _lblTest;
@@ -2350,18 +2579,22 @@ namespace Fueldex
         private int _selectedIdx = -1;
 
         private static readonly string[] ThemeIds = { "silver", "dark", "navy", "paper" };
-        private static readonly string[] ColorHexes = { "#3B82F6", "#8B5CF6", "#F59E0B", "#EC4899", "#06B6D4", "#14B8A6" };
+        private static readonly string[] ColorHexes = FuelHelper.RelayColors;
         private static readonly string[] ModeValues = { "auto", "openai_billing", "usage_usd", "usage_budget", "none" };
+        private static readonly string[] ReasoningValues = { "", "low", "medium", "high", "xhigh" };
         private static readonly float[] FontSizes = { 8f, 8.5f, 9f, 9.5f, 10f, 11f, 12f, 13f };
         private static readonly double[] ScaleVals = { 0.9, 1.0, 1.15, 1.3 };
         private static readonly string[] HotkeyVals = { "None", "Ctrl+Alt+F", "Ctrl+Shift+F", "Alt+F", "Alt+Q", "Ctrl+Alt+Q", "Ctrl+Alt+G" };
+
+        private static int D(int px) { return FuelHelper.Dpi(px); }
 
         public UnifiedSettingsForm(AppSettings s, ThemePalette t, int initialTab)
         {
             _s = s;
             _t = t;
-            Text = s.T("Fueldex 设置 · v1.1.0", "Fueldex Settings · v1.1.0");
-            ClientSize = new Size(588, 398);
+            AutoScaleMode = AutoScaleMode.None;
+            Text = s.T("FuelDex 设置 · v1.2.0", "FuelDex Settings · v1.2.0");
+            ClientSize = new Size(D(588), D(440));
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -2395,9 +2628,9 @@ namespace Fueldex
                 var b = new PillButton
                 {
                     Text = labels[i],
-                    Location = new Point(tx, 12),
-                    Size = new Size(116, 28),
-                    CornerRadius = 7,
+                    Location = new Point(D(tx), D(12)),
+                    Size = new Size(D(116), D(28)),
+                    CornerRadius = D(7),
                     Font = new Font("Microsoft YaHei UI", 8.8f, FontStyle.Bold)
                 };
                 b.Click += (sender, e) => SwitchTab(idx);
@@ -2405,7 +2638,7 @@ namespace Fueldex
                 _tabBtns[i] = b;
                 tx += 122;
 
-                var p = new Panel { Location = new Point(14, 48), Size = new Size(560, 302), BackColor = _t.WindowBg, Visible = false };
+                var p = new Panel { Location = new Point(D(14), D(48)), Size = new Size(D(560), D(344)), BackColor = _t.WindowBg, Visible = false };
                 Controls.Add(p);
                 _tabPanels[i] = p;
             }
@@ -2414,8 +2647,8 @@ namespace Fueldex
             _lblTest = new Label
             {
                 Text = "",
-                Location = new Point(382, 16),
-                Size = new Size(192, 20),
+                Location = new Point(D(382), D(16)),
+                Size = new Size(D(192), D(20)),
                 TextAlign = ContentAlignment.MiddleRight,
                 ForeColor = Color.FromArgb(37, 99, 235),
                 BackColor = _t.WindowBg,
@@ -2424,20 +2657,21 @@ namespace Fueldex
             Controls.Add(_lblTest);
 
             // Global bottom bar: Copyright + GitHub on left, Cancel + Save on right
-            Controls.Add(new Label
+            var lblCopy = new Label
             {
-                Text = "Fueldex v1.1.0 · © 2026 Charlie · MIT ·",
-                Location = new Point(16, 365),
+                Text = "FuelDex v1.2.0 · © 2026 Charlie · MIT ·",
+                Location = new Point(D(16), D(407)),
                 AutoSize = true,
                 ForeColor = _t.TextDim,
                 BackColor = _t.WindowBg,
                 Font = new Font("Segoe UI", 8.2f)
-            });
+            };
+            Controls.Add(lblCopy);
 
             var lnkGh = new LinkLabel
             {
                 Text = "GitHub ↗",
-                Location = new Point(236, 365),
+                Location = new Point(lblCopy.Right + D(4), D(407)),
                 AutoSize = true,
                 BackColor = _t.WindowBg,
                 LinkColor = Color.FromArgb(37, 99, 235),
@@ -2452,11 +2686,11 @@ namespace Fueldex
             };
             Controls.Add(lnkGh);
 
-            var btnCancel = MakeBtn(_s.T("取消", "Cancel"), 400, 359, 80, _t.PillBg, _t.TextPrimary);
+            var btnCancel = MakeBtn(_s.T("取消", "Cancel"), 400, 401, 80, _t.PillBg, _t.TextPrimary);
             btnCancel.Click += (sender, e) => { DialogResult = DialogResult.Cancel; Close(); };
             Controls.Add(btnCancel);
 
-            var btnApply = MakeBtn(_s.T("应用并保存", "Save & Apply"), 486, 359, 88, _t.AccentPlus, Color.White);
+            var btnApply = MakeBtn(_s.T("应用并保存", "Save & Apply"), 486, 401, 88, _t.SettingsAccent, Color.White);
             btnApply.Click += (sender, e) => ApplyAndClose();
             Controls.Add(btnApply);
         }
@@ -2468,8 +2702,8 @@ namespace Fueldex
             {
                 bool act = (i == idx);
                 _tabPanels[i].Visible = act;
-                _tabBtns[i].PillBg = act ? _t.AccentPlus : _t.PillBg;
-                _tabBtns[i].PillHoverBg = act ? _t.AccentPlus : _t.PillHoverBg;
+                _tabBtns[i].PillBg = act ? _t.SettingsAccent : _t.PillBg;
+                _tabBtns[i].PillHoverBg = act ? _t.SettingsAccent : _t.PillHoverBg;
                 _tabBtns[i].PillFg = act ? Color.White : _t.TextSecondary;
                 _tabBtns[i].Invalidate();
             }
@@ -2478,7 +2712,7 @@ namespace Fueldex
         private void BuildTabAppearance()
         {
             var host = _tabPanels[0];
-            var card = new RoundedCard { Location = new Point(0, 4), Size = new Size(560, 294), FillColor = _t.CardBg, BorderColor = _t.Border, BackColor = _t.WindowBg };
+            var card = new RoundedCard { Location = new Point(0, D(4)), Size = new Size(D(560), D(336)), CornerRadius = D(10), FillColor = _t.CardBg, BorderColor = _t.Border, BackColor = _t.WindowBg };
             host.Controls.Add(card);
 
             int lx = 18, rx = 290, y = 14;
@@ -2556,7 +2790,7 @@ namespace Fueldex
             {
                 Text = _s.T("界面大小与字号自动联动（推荐）", "Auto-scale with font size"),
                 Checked = _s.LinkScaleToFont,
-                Location = new Point(lx, y),
+                Location = new Point(D(lx), D(y)),
                 AutoSize = true,
                 ForeColor = _t.TextPrimary, BackColor = _t.CardBg
             };
@@ -2568,7 +2802,7 @@ namespace Fueldex
             {
                 Text = _s.T("切换通道前弹窗确认", "Confirm before switching channel"),
                 Checked = _s.ConfirmBeforeSwitch,
-                Location = new Point(rx, y),
+                Location = new Point(D(rx), D(y)),
                 AutoSize = true,
                 ForeColor = _t.TextPrimary, BackColor = _t.CardBg
             };
@@ -2581,7 +2815,7 @@ namespace Fueldex
             {
                 Text = _s.T("开机自动启动（最小化到托盘）", "Launch at Windows startup"),
                 Checked = FuelHelper.IsAutoStartEnabled(),
-                Location = new Point(lx, y),
+                Location = new Point(D(lx), D(y)),
                 AutoSize = true,
                 ForeColor = _t.TextPrimary, BackColor = _t.CardBg
             };
@@ -2590,8 +2824,8 @@ namespace Fueldex
             card.Controls.Add(new Label
             {
                 Text = _s.T("提示：油表面板支持拖动顶部/底部调整位置（双击标题重置）；快捷键可随时全局呼出或隐藏面板。", "Tip: Drag the header/footer to move the dashboard (double-click title to reset); hotkey toggles it globally."),
-                Location = new Point(lx, y + 32),
-                Size = new Size(524, 34),
+                Location = new Point(D(lx), D(y + 32)),
+                Size = new Size(D(524), D(34)),
                 ForeColor = _t.TextDim, BackColor = _t.CardBg,
                 Font = new Font("Microsoft YaHei UI", 8.0f)
             });
@@ -2600,7 +2834,7 @@ namespace Fueldex
         private void BuildTabMetrics()
         {
             var host = _tabPanels[1];
-            var card = new RoundedCard { Location = new Point(0, 4), Size = new Size(560, 294), FillColor = _t.CardBg, BorderColor = _t.Border, BackColor = _t.WindowBg };
+            var card = new RoundedCard { Location = new Point(0, D(4)), Size = new Size(D(560), D(336)), CornerRadius = D(10), FillColor = _t.CardBg, BorderColor = _t.Border, BackColor = _t.WindowBg };
             host.Controls.Add(card);
 
             AddLbl(card, _s.T("卡片底部统一显示指标（自由勾选，即时对齐排版）", "Unified Card Metrics (toggle what to display)"), 18, 16);
@@ -2620,23 +2854,23 @@ namespace Fueldex
 
             y += 46;
             // Alert section cleanly separated
-            var div = new Panel { Location = new Point(18, y), Size = new Size(524, 1), BackColor = _t.Divider };
+            var div = new Panel { Location = new Point(D(18), D(y)), Size = new Size(D(524), 1), BackColor = _t.Divider };
             card.Controls.Add(div);
             y += 16;
 
             AddLbl(card, _s.T("低油量系统托盘通知预警", "Low-Fuel Tray Notifications"), 18, y);
             y += 28;
 
-            card.Controls.Add(new Label { Text = _s.T("美元余额低于 ($):", "USD Balance below ($):"), Location = new Point(18, y + 3), AutoSize = true, ForeColor = _t.TextSecondary, BackColor = _t.CardBg });
+            card.Controls.Add(new Label { Text = _s.T("美元余额低于 ($):", "USD Balance below ($):"), Location = new Point(D(18), D(y + 3)), AutoSize = true, ForeColor = _t.TextSecondary, BackColor = _t.CardBg });
             _tbAlertUsd = MakeTb(card, _s.LowBalanceAlertUsd.ToString("F1"), 162, y, 70);
 
-            card.Controls.Add(new Label { Text = _s.T("剩余油量低于 (%):", "Fuel % below (%):"), Location = new Point(290, y + 3), AutoSize = true, ForeColor = _t.TextSecondary, BackColor = _t.CardBg });
+            card.Controls.Add(new Label { Text = _s.T("剩余油量低于 (%):", "Fuel % below (%):"), Location = new Point(D(290), D(y + 3)), AutoSize = true, ForeColor = _t.TextSecondary, BackColor = _t.CardBg });
             _tbAlertPct = MakeTb(card, _s.LowFuelPercentAlert.ToString("F0"), 424, y, 70);
 
             card.Controls.Add(new Label
             {
                 Text = _s.T("设为 0 可关闭对应预警；低于阈值时会在任务栏右下角弹出一次提醒。", "Set to 0 to disable. Shows a Windows tray notification once when fuel drops below threshold."),
-                Location = new Point(18, y + 34), Size = new Size(524, 24),
+                Location = new Point(D(18), D(y + 34)), Size = new Size(D(524), D(24)),
                 ForeColor = _t.TextDim, BackColor = _t.CardBg, Font = new Font("Microsoft YaHei UI", 8.0f)
             });
         }
@@ -2645,17 +2879,18 @@ namespace Fueldex
         {
             var host = _tabPanels[2];
 
-            // Left list tightly aligned to height 294 (ListBox 260 + gap 8 + buttons 26 = 294!)
+            // Left list tightly aligned to height 336 (ListBox 302 + gap 8 + buttons 26 = 336!)
             _listBox = new ListBox
             {
-                Location = new Point(0, 4),
-                Size = new Size(156, 260),
+                Location = new Point(0, D(4)),
+                Size = new Size(D(156), D(302)),
+                IntegralHeight = false,
                 BackColor = _t.CardBg, ForeColor = _t.TextPrimary, BorderStyle = BorderStyle.FixedSingle
             };
             _listBox.SelectedIndexChanged += (sender, e) => LoadProvider();
             host.Controls.Add(_listBox);
 
-            var btnAdd = MakeBtn(_s.T("+ 新增", "+ Add"), 0, 272, 75, _t.AccentPlus, Color.White);
+            var btnAdd = MakeBtn(_s.T("+ 新增", "+ Add"), 0, 314, 75, _t.SettingsAccent, Color.White);
             btnAdd.Click += (sender, e) =>
             {
                 _s.Providers.Add(new ProviderConfig
@@ -2670,7 +2905,7 @@ namespace Fueldex
             };
             host.Controls.Add(btnAdd);
 
-            var btnDel = MakeBtn(_s.T("- 删除", "- Del"), 81, 272, 75, Color.FromArgb(220, 38, 38), Color.White);
+            var btnDel = MakeBtn(_s.T("- 删除", "- Del"), 81, 314, 75, Color.FromArgb(220, 38, 38), Color.White);
             btnDel.Click += (sender, e) =>
             {
                 if (_selectedIdx >= 0 && _selectedIdx < _s.Providers.Count)
@@ -2684,8 +2919,8 @@ namespace Fueldex
             };
             host.Controls.Add(btnDel);
 
-            // Right compact editor card (exact same bottom edge 298!)
-            var card = new RoundedCard { Location = new Point(166, 4), Size = new Size(394, 294), FillColor = _t.CardBg, BorderColor = _t.Border, BackColor = _t.WindowBg };
+            // Right compact editor card (exact same bottom edge 340!)
+            var card = new RoundedCard { Location = new Point(D(166), D(4)), Size = new Size(D(394), D(336)), CornerRadius = D(10), FillColor = _t.CardBg, BorderColor = _t.Border, BackColor = _t.WindowBg };
             host.Controls.Add(card);
 
             int y = 10;
@@ -2701,7 +2936,17 @@ namespace Fueldex
 
             AddLbl(card, _s.T("默认模型", "Default Model"), 12, y); _tbModel = MakeTb(card, "", 12, y + 16, 178);
             AddLbl(card, _s.T("标签颜色", "Accent Color"), 202, y);
-            _cbColor = MakeCombo(card, 202, y + 16, 180, new[] { "Blue (#3B82F6)", "Violet (#8B5CF6)", "Amber (#F59E0B)", "Pink (#EC4899)", "Cyan (#06B6D4)", "Teal (#14B8A6)" });
+            _cbColor = MakeCombo(card, 202, y + 16, 180, new[] { "Blue (#3B82F6)", "Green (#10B981)", "Violet (#8B5CF6)", "Pink (#EC4899)", "Cyan (#06B6D4)", "Teal (#14B8A6)" });
+            y += 42;
+
+            AddLbl(card, _s.T("思考档位 (Reasoning)", "Reasoning Effort"), 12, y);
+            _cbReasoning = MakeCombo(card, 12, y + 16, 178, new[]
+            {
+                _s.T("默认（不写入）", "Default (Auto)"),
+                "low", "medium", "high", "xhigh"
+            });
+            AddLbl(card, _s.T("上下文窗口 (0=默认)", "Context Window (0=Auto)"), 202, y);
+            _tbCtxWin = MakeTb(card, "0", 202, y + 16, 180);
             y += 42;
 
             AddLbl(card, _s.T("查额度协议", "Quota Protocol"), 12, y);
@@ -2714,7 +2959,7 @@ namespace Fueldex
                 _s.T("仅切换（不查额度）", "Switch Only (No Quota)")
             });
 
-            _chkWs = new CheckBox { Text = "WebSocket", Location = new Point(248, y + 18), AutoSize = true, ForeColor = _t.TextSecondary, BackColor = _t.CardBg };
+            _chkWs = new CheckBox { Text = "WebSocket", Location = new Point(D(248), D(y + 18)), AutoSize = true, ForeColor = _t.TextSecondary, BackColor = _t.CardBg };
             card.Controls.Add(_chkWs);
             y += 44;
 
@@ -2723,7 +2968,7 @@ namespace Fueldex
             _chkLocalBudget = new CheckBox
             {
                 Text = _s.T("本地预算记录（仅返回 Token 的 API）", "Local Budget Tracking (Token-only APIs)"),
-                Location = new Point(12, chkY), AutoSize = true, ForeColor = Color.FromArgb(124, 58, 237), BackColor = _t.CardBg
+                Location = new Point(D(12), D(chkY)), AutoSize = true, ForeColor = Color.FromArgb(124, 58, 237), BackColor = _t.CardBg
             };
             _chkLocalBudget.CheckedChanged += (sender, e) => UpdateBudgetInputsEnabled();
             card.Controls.Add(_chkLocalBudget);
@@ -2749,12 +2994,12 @@ namespace Fueldex
             // TextBoxes bottom = y + 16 + 22 = y + 38. Align bottom button flush with y + 38!
             int tbBottom = y + 38;
             _btnTest = MakeBtn(_s.T("测试连通", "Test"), 300, tbBottom - 56, 82, Color.FromArgb(71, 85, 105), Color.White);
-            _btnTest.Height = 25;
+            _btnTest.Height = D(25);
             _btnTest.Click += (sender, e) => TestProvider();
             card.Controls.Add(_btnTest);
 
             var btnSaveP = MakeBtn(_s.T("保存修改", "Save Item"), 300, tbBottom - 25, 82, Color.FromArgb(59, 130, 246), Color.White);
-            btnSaveP.Height = 25;
+            btnSaveP.Height = D(25);
             btnSaveP.Click += (sender, e) => SaveProvider();
             card.Controls.Add(btnSaveP);
 
@@ -2770,7 +3015,7 @@ namespace Fueldex
 
         private Label AddLblRet(Control p, string text, int x, int y)
         {
-            var l = new Label { Text = text, Location = new Point(x, y), AutoSize = true, ForeColor = _t.TextSecondary, BackColor = p.BackColor, Font = new Font("Microsoft YaHei UI", 8.0f) };
+            var l = new Label { Text = text, Location = new Point(D(x), D(y)), AutoSize = true, ForeColor = _t.TextSecondary, BackColor = p.BackColor, Font = new Font("Microsoft YaHei UI", 8.0f) };
             p.Controls.Add(l);
             return l;
         }
@@ -2796,25 +3041,25 @@ namespace Fueldex
 
         private TextBox MakeTb(Control p, string def, int x, int y, int w)
         {
-            var tb = new TextBox { Text = def, Location = new Point(x, y), Size = new Size(w, 22), BackColor = _t.InputBg, ForeColor = _t.TextPrimary, BorderStyle = BorderStyle.FixedSingle };
+            var tb = new TextBox { Text = def, Location = new Point(D(x), D(y)), Size = new Size(D(w), D(22)), BackColor = _t.InputBg, ForeColor = _t.TextPrimary, BorderStyle = BorderStyle.FixedSingle };
             p.Controls.Add(tb); return tb;
         }
 
         private ComboBox MakeCombo(Control p, int x, int y, int w, string[] items)
         {
-            var cb = new ComboBox { Location = new Point(x, y), Size = new Size(w, 23), DropDownStyle = ComboBoxStyle.DropDownList, BackColor = _t.InputBg, ForeColor = _t.TextPrimary };
+            var cb = new ComboBox { Location = new Point(D(x), D(y)), Size = new Size(D(w), D(23)), DropDownStyle = ComboBoxStyle.DropDownList, BackColor = _t.InputBg, ForeColor = _t.TextPrimary };
             cb.Items.AddRange(items); p.Controls.Add(cb); return cb;
         }
 
         private CheckBox AddChk(Control p, string text, int x, int y, bool val)
         {
-            var c = new CheckBox { Text = text, Checked = val, Location = new Point(x, y), AutoSize = true, ForeColor = _t.TextPrimary, BackColor = p.BackColor };
+            var c = new CheckBox { Text = text, Checked = val, Location = new Point(D(x), D(y)), AutoSize = true, ForeColor = _t.TextPrimary, BackColor = p.BackColor };
             p.Controls.Add(c); return c;
         }
 
         private PillButton MakeBtn(string text, int x, int y, int w, Color bg, Color fg)
         {
-            return new PillButton { Text = text, Location = new Point(x, y), Size = new Size(w, 26), PillBg = bg, PillHoverBg = ControlPaint.Light(bg, 0.08f), PillFg = fg, CornerRadius = 6, Font = new Font("Microsoft YaHei UI", 8.4f, FontStyle.Bold) };
+            return new PillButton { Text = text, Location = new Point(D(x), D(y)), Size = new Size(D(w), D(26)), PillBg = bg, PillHoverBg = ControlPaint.Light(bg, 0.08f), PillFg = fg, CornerRadius = D(6), Font = new Font("Microsoft YaHei UI", 8.4f, FontStyle.Bold) };
         }
 
         private void RefreshProviderList()
@@ -2831,6 +3076,9 @@ namespace Fueldex
             var p = _s.Providers[_selectedIdx];
             _tbId.Text = p.Id; _tbName.Text = p.Name; _tbUrl.Text = p.BaseUrl;
             _tbKey.Text = p.ApiKey; _tbModel.Text = p.DefaultModel; _chkWs.Checked = p.SupportsWebSockets;
+            _tbCtxWin.Text = p.ContextWindow > 0 ? p.ContextWindow.ToString() : "0";
+            int ri = Array.IndexOf(ReasoningValues, (p.ReasoningEffort ?? "").Trim().ToLowerInvariant());
+            _cbReasoning.SelectedIndex = ri >= 0 ? ri : 0;
             _chkLocalBudget.Checked = p.EnableLocalBudget;
             _tbInitBudget.Text = p.InitialBudget.ToString("G");
             _tbCurr.Text = string.IsNullOrEmpty(p.BudgetCurrency) ? "¥" : p.BudgetCurrency;
@@ -2844,8 +3092,12 @@ namespace Fueldex
             int mi = Array.IndexOf(ModeValues, m);
             _cbMode.SelectedIndex = mi >= 0 ? mi : 0;
 
-            int ci = Array.IndexOf(ColorHexes, (p.ColorHex ?? "#3B82F6").ToUpperInvariant());
-            _cbColor.SelectedIndex = ci >= 0 ? ci : 0;
+            // Retain legacy amber and custom colors when editing an existing relay.
+            if (_cbColor.Items.Count > ColorHexes.Length) _cbColor.Items.RemoveAt(ColorHexes.Length);
+            string savedColor = p.ColorHex ?? ColorHexes[0];
+            int ci = Array.IndexOf(ColorHexes, savedColor.ToUpperInvariant());
+            if (ci < 0) ci = _cbColor.Items.Add(savedColor);
+            _cbColor.SelectedIndex = ci;
             UpdateBudgetInputsEnabled();
             _lblTest.Text = "";
         }
@@ -2859,16 +3111,29 @@ namespace Fueldex
             double.TryParse(_tbPIn.Text, out pin);
             double.TryParse(_tbPHit.Text, out phit);
             double.TryParse(_tbPOut.Text, out pout);
+            int ctxWin = 0;
+            int.TryParse(_tbCtxWin.Text.Trim(), out ctxWin);
+            if (ctxWin < 0) ctxWin = 0;
+            string reasoning = ReasoningValues[_cbReasoning.SelectedIndex >= 0 ? _cbReasoning.SelectedIndex : 0];
+            string savedColor = _selectedIdx >= 0 && _selectedIdx < _s.Providers.Count ? _s.Providers[_selectedIdx].ColorHex : null;
+            int colorIndex = _cbColor.SelectedIndex;
+            string chosenColor = colorIndex >= 0 && colorIndex < ColorHexes.Length ? ColorHexes[colorIndex] : savedColor;
+            int existingCompact = (_selectedIdx >= 0 && _selectedIdx < _s.Providers.Count) ? _s.Providers[_selectedIdx].AutoCompactTokenLimit : 0;
+            string existingCatalog = (_selectedIdx >= 0 && _selectedIdx < _s.Providers.Count) ? (_s.Providers[_selectedIdx].ModelCatalogJson ?? "") : "";
             return new ProviderConfig
             {
                 Id = id, Name = string.IsNullOrWhiteSpace(_tbName.Text) ? id : _tbName.Text.Trim(),
                 BaseUrl = _tbUrl.Text.Trim(), ApiKey = _tbKey.Text.Trim(),
                 DefaultModel = string.IsNullOrWhiteSpace(_tbModel.Text) ? "gpt-6.2-sol" : _tbModel.Text.Trim(),
                 QuotaMode = ModeValues[_cbMode.SelectedIndex >= 0 ? _cbMode.SelectedIndex : 0],
-                ColorHex = ColorHexes[_cbColor.SelectedIndex >= 0 ? _cbColor.SelectedIndex : 0],
+                ColorHex = string.Equals(chosenColor, savedColor, StringComparison.OrdinalIgnoreCase) ? savedColor : chosenColor,
                 SupportsWebSockets = _chkWs.Checked, EnableLocalBudget = _chkLocalBudget.Checked,
                 BudgetCurrency = string.IsNullOrWhiteSpace(_tbCurr.Text) ? "¥" : _tbCurr.Text.Trim(),
-                InitialBudget = ib, PriceInputPerM = pin, PriceCacheHitPerM = phit, PriceOutputPerM = pout
+                InitialBudget = ib, PriceInputPerM = pin, PriceCacheHitPerM = phit, PriceOutputPerM = pout,
+                AutoCompactTokenLimit = existingCompact,
+                ReasoningEffort = reasoning,
+                ContextWindow = ctxWin,
+                ModelCatalogJson = existingCatalog
             };
         }
 
@@ -2896,7 +3161,9 @@ namespace Fueldex
                 {
                     _btnTest.Enabled = true;
                     if (!r.Available) _lblTest.Text = "× " + r.Error;
-                    else if (r.HasFuelGauge) _lblTest.Text = string.Format("✓ {0}{1:F2}/{0}{2:F0}", r.Currency, r.RemainingAmount, r.TotalAmount);
+                    else if (r.HasFuelGauge) _lblTest.Text = r.TotalAmount > 0
+                        ? string.Format("✓ {0}{1:F2}/{0}{2:F0}", r.Currency, r.RemainingAmount, r.TotalAmount)
+                        : string.Format("✓ {0}{1:F2}", r.Currency, r.RemainingAmount);
                     else _lblTest.Text = "✓ " + (r.StatusNote ?? "OK");
                 }));
             });
